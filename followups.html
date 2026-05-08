@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Follow Ups | Client OS</title>
+  <script src="auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="page-theme.css">
+</head>
+<body>
+  <canvas class="ambient-3d" data-ambient-3d aria-hidden="true"></canvas>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="logo">SSV</div><div><h1>Client OS</h1><span>Website Lead Dashboard</span></div></div>
+      <div class="nav">
+        <button onclick="goToPage('dashboard.html')">📊 Dashboard</button>
+        <button onclick="goToPage('clients.html')">👥 Clients</button>
+        <button onclick="goToPage('ready-leads.html')">✅ Ready Leads</button>
+        <button class="active" onclick="goToPage('followups.html')">💬 Follow Ups</button>
+        <button onclick="goToPage('settings.html')">⚙️ Settings</button>
+        <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+      </div>
+    </aside>
+    <main class="main">
+      <section class="topbar">
+        <div class="headline"><h2>Follow Ups</h2><p>Pending clients who need another call or WhatsApp message.</p></div>
+        <button class="btn primary" onclick="goToPage('app.html')">+ Add Client</button>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><div><h3>Pending Follow Up</h3><p>Contact details, last date and notes</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Client</th><th>Business</th><th>Phone</th><th>Date</th><th>Notes</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    window.addEventListener('load', function() {
+      import('./three-animation.js').catch(function() {});
+    });
+  </script>
+  <script>
+    const sampleClients = [
+      { name: 'Universal Fitness Gym', business: 'Gym', phone: '+91 94422 11873', budget: 15000, status: 'Ready to Build', date: '2026-05-08', notes: 'Needs gym website + membership enquiry system' },
+      { name: 'Hotel Blue Hills', business: 'Hotel', phone: '+91 98765 43210', budget: 25000, status: 'Interested', date: '2026-05-07', notes: 'Booking website with rooms gallery and WhatsApp CTA' },
+      { name: 'Nellai Department Stores', business: 'Department Store', phone: '+91 98438 70833', budget: 9999, status: 'Pending Follow Up', date: '2026-05-06', notes: 'Need online catalogue and Google Maps section' }
+    ];
+    function loadClients() { try { const saved = JSON.parse(localStorage.getItem('vishnu_client_dashboard_data')); return Array.isArray(saved) ? saved : sampleClients; } catch { return sampleClients; } }
+    function text(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+    function goToPage(page) { window.location.href = page; }
+    const data = loadClients().filter(client => client.status === 'Pending Follow Up');
+    document.getElementById('rows').innerHTML = data.length ? data.map(client => `<tr><td><strong>${text(client.name || '-')}</strong></td><td>${text(client.business || '-')}</td><td>${text(client.phone || '-')}</td><td>${text(client.date || '-')}</td><td>${text(client.notes || '-')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No follow ups found.</td></tr>';
+  </script>
+</body>
+</html>

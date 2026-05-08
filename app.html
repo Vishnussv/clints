@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Website Dashboard</title>
+  <script src="auth.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    :root {
+      --bg: #07080d;
+      --panel: rgba(255, 255, 255, 0.075);
+      --panel-strong: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #ff2d55;
+      --red2: #ff004c;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --blue: #38bdf8;
+      --purple: #a855f7;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(255, 45, 85, 0.25), transparent 34%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.16), transparent 30%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.14), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black, transparent 75%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .ambient-3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.58;
+      mix-blend-mode: screen;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+      min-width: 0;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 26px;
+      border-right: 1px solid var(--border);
+      background: rgba(8, 10, 18, 0.72);
+      backdrop-filter: blur(24px);
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--red), var(--purple));
+      box-shadow: 0 0 35px rgba(255, 45, 85, 0.45);
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 12px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 14px 16px;
+      border-radius: 18px;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.25s ease;
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      color: white;
+      border-color: var(--border);
+      background: var(--panel);
+      box-shadow: inset 0 0 18px rgba(255,255,255,0.04);
+    }
+
+    .nav button.logout-btn {
+      margin-top: 18px;
+      color: #fda4af;
+    }
+
+    .nav button.logout-btn:hover {
+      border-color: rgba(255,45,85,0.35);
+      background: rgba(255,45,85,0.1);
+    }
+
+    .main {
+      padding: 28px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 26px;
+    }
+
+    .headline h2 {
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: 0;
+      line-height: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .headline p {
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: white;
+      padding: 13px 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: 0.25s ease;
+      backdrop-filter: blur(18px);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.25);
+    }
+
+    .btn.primary {
+      border: none;
+      background: linear-gradient(135deg, var(--red), var(--purple));
+      box-shadow: 0 16px 44px rgba(255, 45, 85, 0.25);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card, .panel {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(24px);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .stat-card {
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 999px;
+      right: -36px;
+      top: -36px;
+      background: radial-gradient(circle, rgba(255,45,85,0.45), transparent 68%);
+    }
+
+    .stat-card span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+
+    .stat-card small {
+      display: inline-block;
+      margin-top: 10px;
+      color: #cbd5e1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title h3 {
+      font-size: 20px;
+    }
+
+    .panel-title p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 13px 14px;
+      border-radius: 16px;
+      outline: none;
+    }
+
+    textarea {
+      grid-column: span 2;
+      min-height: 46px;
+      resize: vertical;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #64748b;
+    }
+
+    select option {
+      color: #111827;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 220px 160px;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 15px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--muted);
+    }
+
+    .ready .dot { background: var(--green); }
+    .interested .dot { background: var(--blue); }
+    .pending .dot { background: var(--yellow); }
+    .not-ready .dot { background: var(--red); }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07);
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .progress-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .progress-item span {
+      display: flex;
+      justify-content: space-between;
+      color: #cbd5e1;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .bar {
+      height: 11px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--red), var(--purple));
+      box-shadow: 0 0 24px rgba(255,45,85,0.5);
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 28px;
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+      .form { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 720px) {
+      .ambient-3d { opacity: 0.36; }
+      .main, .sidebar { padding: 18px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .stats { grid-template-columns: 1fr; }
+      .form, .filters { grid-template-columns: 1fr; }
+      textarea { grid-column: span 1; }
+      table { min-width: 820px; }
+      .table-wrap {
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+      }
+      .headline p,
+      th,
+      td {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-3d { opacity: 0.34; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="ambient-3d" data-ambient-3d aria-hidden="true"></canvas>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">SSV</div>
+        <div>
+          <h1>Client OS</h1>
+          <span>Website Lead Dashboard</span>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button class="active" onclick="goToPage('dashboard.html')">📊 Dashboard</button>
+        <button onclick="goToPage('clients.html')">👥 Clients</button>
+        <button onclick="goToPage('ready-leads.html')">✅ Ready Leads</button>
+        <button onclick="goToPage('followups.html')">💬 Follow Ups</button>
+        <button onclick="goToPage('settings.html')">⚙️ Settings</button>
+        <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+      </div>
+
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div class="headline">
+          <h2>Client Website Dashboard</h2>
+          <p>Track client details, project readiness, budget, status and total website leads.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="exportCSV()">Export CSV</button>
+          <button class="btn primary" onclick="scrollToForm()">+ Add Client</button>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat-card">
+          <span>Total Clients</span>
+          <strong id="totalClients">0</strong>
+          <small>All saved leads</small>
+        </div>
+        <div class="stat-card">
+          <span>Ready to Website</span>
+          <strong id="readyClients">0</strong>
+          <small>High priority clients</small>
+        </div>
+        <div class="stat-card">
+          <span>Pending Follow Up</span>
+          <strong id="pendingClients">0</strong>
+          <small>Need contact again</small>
+        </div>
+        <div class="stat-card">
+          <span>Total Value</span>
+          <strong id="totalValue">₹0</strong>
+          <small>Estimated project amount</small>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h3>Client Growth</h3>
+              <p>Modern graph view of your lead pipeline</p>
+            </div>
+          </div>
+          <canvas id="statusChart" height="120"></canvas>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h3>Pipeline Power</h3>
+              <p>Status percentage overview</p>
+            </div>
+          </div>
+          <div class="progress-list" id="progressList"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="formPanel">
+        <div class="panel-title">
+          <div>
+            <h3>Add / Update Client Details</h3>
+            <p>Save client name, business, place, mail, phone, budget and website status.</p>
+          </div>
+        </div>
+
+        <form class="form" id="clientForm">
+          <input type="hidden" id="editIndex">
+          <input id="name" placeholder="Client Name" required>
+          <input id="business" placeholder="Business Type" required>
+          <input id="place" placeholder="Place" required>
+          <input id="phone" placeholder="Phone / WhatsApp" required>
+          <input id="email" type="email" placeholder="Mail ID" required>
+          <input id="budget" type="number" placeholder="Budget ₹" required>
+          <select id="status" required>
+            <option value="Ready to Build">Ready to Build</option>
+            <option value="Interested">Interested</option>
+            <option value="Pending Follow Up">Pending Follow Up</option>
+            <option value="Not Ready">Not Ready</option>
+          </select>
+          <input id="date" type="date" required>
+          <textarea id="notes" placeholder="Notes: website type, pages, booking system, SEO, etc."></textarea>
+          <button class="btn primary" type="submit">Save Client</button>
+        </form>
+
+        <div class="filters">
+          <input id="search" placeholder="Search client, business, place, phone or mail..." oninput="render()">
+          <select id="statusFilter" onchange="render()">
+            <option value="All">All Status</option>
+            <option value="Ready to Build">Ready to Build</option>
+            <option value="Interested">Interested</option>
+            <option value="Pending Follow Up">Pending Follow Up</option>
+            <option value="Not Ready">Not Ready</option>
+          </select>
+          <select id="sortBy" onchange="render()">
+            <option value="newest">Newest</option>
+            <option value="budgetHigh">Budget High</option>
+            <option value="budgetLow">Budget Low</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Business</th>
+                <th>Place</th>
+                <th>Phone</th>
+                <th>Mail</th>
+                <th>Budget</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Notes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="clientTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    window.addEventListener('load', function() {
+      import('./three-animation.js').catch(function() {});
+    });
+  </script>
+  <script>
+    const STORAGE_KEY = 'vishnu_client_dashboard_data';
+
+    const sampleClients = [
+      {
+        name: 'Universal Fitness Gym',
+        business: 'Gym',
+        place: 'Tirunelveli',
+        phone: '+91 94422 11873',
+        email: 'universalfitness@example.com',
+        budget: 15000,
+        status: 'Ready to Build',
+        date: '2026-05-08',
+        notes: 'Needs gym website + membership enquiry system'
+      },
+      {
+        name: 'Hotel Blue Hills',
+        business: 'Hotel',
+        place: 'Kodaikanal',
+        phone: '+91 98765 43210',
+        email: 'hotelbluehills@example.com',
+        budget: 25000,
+        status: 'Interested',
+        date: '2026-05-07',
+        notes: 'Booking website with rooms gallery and WhatsApp CTA'
+      },
+      {
+        name: 'Nellai Department Stores',
+        business: 'Department Store',
+        place: 'Palayamkottai',
+        phone: '+91 98438 70833',
+        email: 'nellaistores@example.com',
+        budget: 9999,
+        status: 'Pending Follow Up',
+        date: '2026-05-06',
+        notes: 'Need online catalogue and Google Maps section'
+      }
+    ];
+
+    let clients = loadClients();
+    let chart;
+
+    const form = document.getElementById('clientForm');
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('date').value = today;
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const client = {
+        name: document.getElementById('name').value.trim(),
+        business: document.getElementById('business').value.trim(),
+        place: document.getElementById('place').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        budget: Number(document.getElementById('budget').value),
+        status: document.getElementById('status').value,
+        date: document.getElementById('date').value,
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      const editIndex = document.getElementById('editIndex').value;
+
+      if (!client.name || !client.business || !client.place || !client.phone || !client.email || !client.date || !Number.isFinite(client.budget) || client.budget < 0) {
+        alert('Please enter valid client details and a valid budget.');
+        return;
+      }
+
+      if (editIndex !== '') {
+        clients[Number(editIndex)] = client;
+      } else {
+        clients.unshift(client);
+      }
+
+      save();
+      form.reset();
+      document.getElementById('editIndex').value = '';
+      document.getElementById('date').value = today;
+      form.querySelector('button[type="submit"]').textContent = 'Save Client';
+      render();
+    });
+
+    function loadClients() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved : sampleClients.map(client => ({ ...client }));
+      } catch (error) {
+        localStorage.removeItem(STORAGE_KEY);
+        return sampleClients.map(client => ({ ...client }));
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+    }
+
+    function text(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    }
+
+    function money(value) {
+      return '₹' + Number(value || 0).toLocaleString('en-IN');
+    }
+
+    function getStatusClass(status) {
+      if (status === 'Ready to Build') return 'ready';
+      if (status === 'Interested') return 'interested';
+      if (status === 'Pending Follow Up') return 'pending';
+      return 'not-ready';
+    }
+
+    function filteredClients() {
+      const search = document.getElementById('search').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+      const sortBy = document.getElementById('sortBy').value;
+
+      let data = clients.filter(client => {
+        const matchesSearch =
+          String(client.name || '').toLowerCase().includes(search) ||
+          String(client.business || '').toLowerCase().includes(search) ||
+          String(client.place || '').toLowerCase().includes(search) ||
+          String(client.phone || '').toLowerCase().includes(search) ||
+          String(client.email || '').toLowerCase().includes(search);
+
+        const matchesStatus = statusFilter === 'All' || client.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      if (sortBy === 'newest') data.sort((a, b) => new Date(b.date) - new Date(a.date));
+      if (sortBy === 'budgetHigh') data.sort((a, b) => b.budget - a.budget);
+      if (sortBy === 'budgetLow') data.sort((a, b) => a.budget - b.budget);
+
+      return data;
+    }
+
+    function renderTable() {
+      const table = document.getElementById('clientTable');
+      const data = filteredClients();
+
+      if (!data.length) {
+        table.innerHTML = `<tr><td colspan="10" class="empty">No client found. Add your first client.</td></tr>`;
+        return;
+      }
+
+      table.innerHTML = data.map((client) => {
+        const originalIndex = clients.indexOf(client);
+        return `
+          <tr>
+            <td><strong>${text(client.name)}</strong></td>
+            <td>${text(client.business)}</td>
+            <td>${client.place ? text(client.place) : '-'}</td>
+            <td>${text(client.phone)}</td>
+            <td>${client.email ? text(client.email) : '-'}</td>
+            <td><strong>${money(client.budget)}</strong></td>
+            <td><span class="badge ${getStatusClass(client.status)}"><i class="dot"></i>${text(client.status)}</span></td>
+            <td>${text(client.date)}</td>
+            <td>${client.notes ? text(client.notes) : '-'}</td>
+            <td>
+              <div class="row-actions">
+                <button class="icon-btn" onclick="editClient(${originalIndex})" title="Edit">✎</button>
+                <button class="icon-btn" onclick="deleteClient(${originalIndex})" title="Delete">×</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const total = clients.length;
+      const ready = clients.filter(c => c.status === 'Ready to Build').length;
+      const pending = clients.filter(c => c.status === 'Pending Follow Up').length;
+      const totalValue = clients.reduce((sum, c) => sum + Number(c.budget || 0), 0);
+
+      document.getElementById('totalClients').textContent = total;
+      document.getElementById('readyClients').textContent = ready;
+      document.getElementById('pendingClients').textContent = pending;
+      document.getElementById('totalValue').textContent = money(totalValue);
+    }
+
+    function statusCounts() {
+      return {
+        'Ready to Build': clients.filter(c => c.status === 'Ready to Build').length,
+        'Interested': clients.filter(c => c.status === 'Interested').length,
+        'Pending Follow Up': clients.filter(c => c.status === 'Pending Follow Up').length,
+        'Not Ready': clients.filter(c => c.status === 'Not Ready').length
+      };
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('statusChart');
+      const counts = statusCounts();
+
+      if (typeof Chart === 'undefined') {
+        ctx.replaceWith(Object.assign(document.createElement('div'), {
+          id: 'statusChart',
+          className: 'empty',
+          textContent: 'Chart library unavailable. Client data is still saved and shown below.'
+        }));
+        chart = null;
+        return;
+      }
+
+      if (chart) chart.destroy();
+
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(counts),
+          datasets: [{
+            label: 'Clients',
+            data: Object.values(counts),
+            backgroundColor: [
+              'rgba(34, 197, 94, 0.78)',
+              'rgba(56, 189, 248, 0.78)',
+              'rgba(245, 158, 11, 0.78)',
+              'rgba(255, 45, 85, 0.78)'
+            ],
+            borderColor: 'rgba(255,255,255,0.28)',
+            borderWidth: 1,
+            borderRadius: 16
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#cbd5e1' },
+              grid: { color: 'rgba(255,255,255,0.06)' }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#cbd5e1', precision: 0 },
+              grid: { color: 'rgba(255,255,255,0.06)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderProgress() {
+      const wrap = document.getElementById('progressList');
+      const counts = statusCounts();
+      const total = clients.length || 1;
+
+      wrap.innerHTML = Object.entries(counts).map(([label, count]) => {
+        const percent = Math.round((count / total) * 100);
+        return `
+          <div class="progress-item">
+            <span><b>${label}</b><em>${percent}%</em></span>
+            <div class="bar"><i style="width:${percent}%"></i></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function editClient(index) {
+      const c = clients[index];
+      document.getElementById('editIndex').value = index;
+      document.getElementById('name').value = c.name;
+      document.getElementById('business').value = c.business;
+      document.getElementById('place').value = c.place || '';
+      document.getElementById('phone').value = c.phone;
+      document.getElementById('email').value = c.email || '';
+      document.getElementById('budget').value = c.budget;
+      document.getElementById('status').value = c.status;
+      document.getElementById('date').value = c.date;
+      document.getElementById('notes').value = c.notes;
+      form.querySelector('button[type="submit"]').textContent = 'Update Client';
+      scrollToForm();
+    }
+
+    function deleteClient(index) {
+      if (confirm('Delete this client?')) {
+        clients.splice(index, 1);
+        save();
+        document.getElementById('editIndex').value = '';
+        form.querySelector('button[type="submit"]').textContent = 'Save Client';
+        render();
+      }
+    }
+
+    function goToPage(page) {
+      window.location.href = page;
+    }
+
+    function exportCSV() {
+      const header = ['Client Name', 'Business', 'Place', 'Phone', 'Mail', 'Budget', 'Status', 'Date', 'Notes'];
+      const rows = clients.map(c => [c.name, c.business, c.place || '', c.phone, c.email || '', c.budget, c.status, c.date, c.notes]);
+      const csv = [header, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'client-dashboard-data.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function scrollToForm() {
+      document.getElementById('formPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function render() {
+      renderStats();
+      renderTable();
+      renderChart();
+      renderProgress();
+    }
+
+    render();
+  </script>
+</body>
+</html>
